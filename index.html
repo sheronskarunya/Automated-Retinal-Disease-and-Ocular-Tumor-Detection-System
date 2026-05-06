@@ -1,0 +1,201 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AI Eye Diagnostician</title>
+    
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+
+    <style>
+        body { font-family: 'Inter', sans-serif; }
+        .glass-panel {
+            background: rgba(255, 255, 255, 0.95);
+            backdrop-filter: blur(10px);
+        }
+        .scanning-line {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 4px;
+            background: linear-gradient(to right, transparent, #0d9488, transparent);
+            animation: scan 2s infinite linear;
+            display: none;
+        }
+        @keyframes scan {
+            0% { top: 0%; }
+            100% { top: 100%; }
+        }
+        /* Custom File Input Styling */
+        input[type="file"]::file-selector-button {
+            display: none;
+        }
+    </style>
+</head>
+<body class="bg-slate-50 min-h-screen flex flex-col items-center justify-center p-4 bg-[url('https://www.transparenttextures.com/patterns/medical-icons.png')]">
+
+    <div class="w-full max-w-4xl mb-8 flex items-center justify-between">
+        <div class="flex items-center space-x-3">
+            <div class="bg-teal-600 p-2 rounded-lg text-white">
+                <i class="fa-solid fa-eye fa-xl"></i>
+            </div>
+            <div>
+                <h1 class="text-2xl font-bold text-slate-800 tracking-tight">OphthalmoAI</h1>
+                <p class="text-xs text-slate-500 font-medium tracking-wide">ASSISTED DIAGNOSIS SYSTEM</p>
+            </div>
+        </div>
+        <span class="px-3 py-1 bg-teal-50 text-teal-700 text-xs font-semibold rounded-full border border-teal-200">
+            v2.0 EfficientNet-B0
+        </span>
+    </div>
+
+    <div class="glass-panel w-full max-w-4xl rounded-3xl shadow-2xl overflow-hidden border border-slate-200 flex flex-col md:flex-row">
+        
+        <div class="w-full md:w-1/2 p-8 border-b md:border-b-0 md:border-r border-slate-100 bg-white">
+            <h2 class="text-lg font-semibold text-slate-700 mb-4">Upload Fundus Scan</h2>
+            
+            <form action="/" method="post" enctype="multipart/form-data" id="uploadForm" class="space-y-6">
+                
+                <div class="relative border-2 border-dashed border-slate-300 rounded-2xl p-8 text-center hover:bg-slate-50 transition-colors group cursor-pointer" onclick="document.getElementById('file').click()">
+                    <input type="file" name="file" id="file" class="hidden" accept="image/*" onchange="previewImage(event)">
+                    
+                    <div class="space-y-2">
+                        <div class="w-16 h-16 bg-teal-50 text-teal-500 rounded-full flex items-center justify-center mx-auto mb-3 group-hover:scale-110 transition-transform">
+                            <i class="fa-solid fa-cloud-arrow-up fa-2x"></i>
+                        </div>
+                        <p class="text-sm text-slate-600 font-medium">Click to upload or drag & drop</p>
+                        <p class="text-xs text-slate-400">Supported: JPG, PNG, TIFF</p>
+                    </div>
+
+                    <div id="previewContainer" class="hidden absolute inset-0 bg-white rounded-2xl flex items-center justify-center overflow-hidden border-2 border-teal-500">
+                        <img id="imagePreview" src="#" class="w-full h-full object-cover opacity-90">
+                        <button type="button" onclick="clearImage(event)" class="absolute top-2 right-2 bg-white/80 p-1 rounded-full text-slate-600 hover:text-red-500 transition-colors z-10">
+                            <i class="fa-solid fa-xmark"></i>
+                        </button>
+                    </div>
+                </div>
+
+                <button type="submit" onclick="showLoader()" class="w-full bg-slate-800 hover:bg-slate-900 text-white font-semibold py-3.5 rounded-xl transition-all shadow-lg shadow-slate-200 flex items-center justify-center space-x-2">
+                    <span>Run Analysis</span>
+                    <i class="fa-solid fa-bolt"></i>
+                </button>
+            </form>
+
+            <div id="loader" class="hidden mt-6 text-center space-y-3">
+                <div class="flex items-center justify-center space-x-2">
+                    <div class="w-2 h-2 bg-teal-500 rounded-full animate-bounce"></div>
+                    <div class="w-2 h-2 bg-teal-500 rounded-full animate-bounce delay-100"></div>
+                    <div class="w-2 h-2 bg-teal-500 rounded-full animate-bounce delay-200"></div>
+                </div>
+                <p class="text-sm text-slate-500">Processing neural network layers...</p>
+            </div>
+        </div>
+
+        <div class="w-full md:w-1/2 bg-slate-50 p-8 flex flex-col justify-center relative">
+            {% if prediction %}
+            
+                <div class="absolute top-0 right-0 w-full h-1 bg-gradient-to-r from-teal-400 to-blue-500"></div>
+
+                <div class="space-y-6 animate-fade-in-up">
+                    <div class="flex items-center space-x-3 text-slate-400 uppercase text-xs font-bold tracking-widest">
+                        <i class="fa-solid fa-microchip"></i>
+                        <span>Analysis Report</span>
+                    </div>
+
+                    <div>
+                        <h3 class="text-sm text-slate-500 font-medium mb-1">Detected Condition</h3>
+                        <h2 class="text-3xl font-extrabold text-slate-800 leading-tight">{{ prediction }}</h2>
+                    </div>
+
+                    <div class="bg-white p-4 rounded-xl border border-slate-200 shadow-sm">
+                        <div class="flex justify-between items-end mb-2">
+                            <span class="text-sm font-semibold text-slate-600">Confidence Score</span>
+                            <span class="text-2xl font-bold text-teal-600">{{ confidence }}</span>
+                        </div>
+                        <div class="w-full bg-slate-200 rounded-full h-2.5 overflow-hidden">
+                            <div class="bg-teal-500 h-2.5 rounded-full transition-all duration-1000" style="width: {{ confidence }}"></div>
+                        </div>
+                    </div>
+
+                    <div class="relative group rounded-xl overflow-hidden shadow-md border border-slate-200 aspect-[4/3]">
+                        {% if heatmap_loc %}
+                            <img src="{{ url_for('static', filename='uploads/' + heatmap_loc) }}" class="w-full h-full object-cover">
+                            <div class="absolute bottom-0 left-0 w-full bg-gradient-to-t from-black/70 to-transparent p-4">
+                                <p class="text-white text-xs font-medium">
+                                    <span class="text-red-400 font-bold">● AI Attention Map</span> (Red = Focus Area)
+                                </p>
+                            </div>
+                        {% else %}
+                            <img src="{{ url_for('static', filename='uploads/' + image_loc) }}" class="w-full h-full object-cover">
+                            <div class="absolute bottom-0 left-0 w-full bg-gradient-to-t from-black/70 to-transparent p-4">
+                                <p class="text-white text-xs font-medium">Source Input</p>
+                            </div>
+                        {% endif %}
+                        
+                        <div class="scanning-line block"></div>
+                    </div>    
+                        <div class="absolute bottom-0 left-0 w-full bg-gradient-to-t from-black/70 to-transparent p-4">
+                            <p class="text-white text-xs font-medium">Source Input</p>
+                        </div>
+                        
+                        <div class="scanning-line block"></div>
+                    </div>
+
+                    <div class="flex items-start space-x-3 p-3 bg-amber-50 border border-amber-100 rounded-lg">
+                        <i class="fa-solid fa-triangle-exclamation text-amber-500 mt-0.5 text-sm"></i>
+                        <p class="text-xs text-amber-800 leading-relaxed">
+                            <strong>Medical Disclaimer:</strong> This result is generated by AI (EfficientNet-B0) and may be inaccurate. Do not use for self-diagnosis.
+                        </p>
+                    </div>
+
+                    <a href="/" class="block w-full text-center text-sm text-slate-500 hover:text-slate-800 font-medium py-2">
+                        ← Reset and Analyze New Image
+                    </a>
+                </div>
+
+            {% else %}
+                <div class="h-full flex flex-col items-center justify-center text-center space-y-4 opacity-50">
+                    <div class="w-24 h-24 bg-slate-200 rounded-full flex items-center justify-center text-slate-400">
+                        <i class="fa-solid fa-laptop-medical fa-3x"></i>
+                    </div>
+                    <div>
+                        <h3 class="text-lg font-semibold text-slate-700">Ready to Scan</h3>
+                        <p class="text-sm text-slate-500 max-w-xs mx-auto">Upload a fundus image on the left to begin the diagnostic process.</p>
+                    </div>
+                </div>
+            {% endif %}
+        </div>
+    </div>
+
+    <div class="mt-8 text-center text-slate-400 text-xs">
+        <p>© 2026 OphthalmoAI Research Project • Powered by PyTorch & Flask</p>
+    </div>
+
+    <script>
+        function previewImage(event) {
+            const reader = new FileReader();
+            reader.onload = function(){
+                const output = document.getElementById('imagePreview');
+                output.src = reader.result;
+                document.getElementById('previewContainer').classList.remove('hidden');
+            };
+            reader.readAsDataURL(event.target.files[0]);
+        }
+
+        function clearImage(event) {
+            event.stopPropagation(); 
+            document.getElementById('file').value = "";
+            document.getElementById('previewContainer').classList.add('hidden');
+        }
+
+        function showLoader() {
+            if(document.getElementById('file').files.length > 0) {
+                document.getElementById('loader').classList.remove('hidden');
+            }
+        }
+    </script>
+</body>
+</html>
